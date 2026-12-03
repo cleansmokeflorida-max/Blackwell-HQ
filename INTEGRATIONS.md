@@ -35,3 +35,11 @@ Datadog (authorize in claude.ai connector settings).
 ## GitHub
 - Account `cleansmokeflorida-max`, with push access to: chrome-cove-production, megoshow-feed, slot-machine-boy, astro-blog-starter-template, test.
 - `gh` CLI token in this environment is **invalid**, so new repos can't be created from here.
+
+## Status checks (2026-12-03)
+| Integration | Result |
+|---|---|
+| ElevenLabs | **Blocked**: "Your subscription has a failed or incomplete payment." Owner must settle the latest ElevenLabs invoice. No generation ran, nothing charged. |
+| Canva | 4 logo drafts created, then **AI credit quota exceeded** (D-Bot logo and 3 social posts did not run). |
+| Framer | Read-only inspection of the "sochill" project. No edits. |
+| GitHub | Push works through the session proxy; the `gh` CLI token is invalid. |
