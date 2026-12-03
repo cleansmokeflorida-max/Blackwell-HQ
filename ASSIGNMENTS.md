@@ -9,8 +9,9 @@ Last updated: 2026-12-03
 | HQ-1 | Build BLACKWELL-HQ framework (instructions, registry, scoreboard, fund, reports) | completed | Local git repo; see HQ-2 |
 | HQ-2 | Persist HQ + all project repos on GitHub | completed | Owner created repos; pushed 2026-12-03 to cleansmokeflorida-max/{blackwell-hq, smokesesh, socleansocial, megoshowdj} |
 | HQ-3 | Daily executive report | in progress | Recurring; first: `reports/2026-12-03.md` |
-| HQ-4 | AI competition framework: brief, per-model prompts, rules checker | tested | `agents/`: Grok (social), Perplexity (research), Nano Banana 2.0 (art); ChatGPT not in the race. 10/10 tests |
-| HQ-5 | Brand images and logos | in progress | Owner moved image work to Nano Banana 2.0 (art lane). Claude makes no more images. Interim Canva drafts: DAHcqFONPeo (SoCleanSocial), DAHcqNUaD-c (SmokeSesh), DAHcqGET3fw (MEGOSHOWDJ), DAHcqKZkIGM (CLEANSMOKE Makers) |
+| HQ-4 | AI competition framework: brief, per-model prompts, rules checker | tested | `agents/`: Grok (social), Perplexity (research), Nano Banana 2.0 (art); ChatGPT not in the race. 17 rules (R15 AI labels, R16 hyper-real photos only, R17 every idea has a video and a test). 18/18 tests |
+| HQ-5 | Brand images and logos | in progress | Hyper-real photos only, made by Nano Banana 2.0 (art lane) and adopted by the owner. Claude makes no images. **WRONG / ERROR / BAD (rejected, never use):** Canva drafts DAHcqFONPeo (SoCleanSocial), DAHcqNUaD-c (SmokeSesh), DAHcqGET3fw (MEGOSHOWDJ), DAHcqKZkIGM (CLEANSMOKE Makers), and every SVG/WebP image Claude made (deleted from all repos; SoCleanSocial site now ships no images, enforced by test). Waiting on: owner's original gold-globe files |
+| HQ-6 | Pitch evaluation: every idea has a video base, then evaluation, test and trial | tested | `agents/evaluate.mjs`: compliance gate, model test (integer cents, from the pitch's own assumptions), owner rubric (`evaluations/judges.json`), verified trial (`evaluations/trials.json`, owner-recorded with a source). Best verified trial wins; rubric breaks ties; no trial, no winner. Leaderboard: `agents/evaluations/LEADERBOARD.md` (empty until pitches arrive) |
 
 ## SmokeSesh
 | ID | Assignment | Status | Notes |
@@ -33,7 +34,7 @@ Last updated: 2026-12-03
 | SC-1 | Verify tools | completed | Shared with SS-1 |
 | SC-2 | Extract supplied project | completed | Starter package v1 imported (main c895fa9); Framer "SO SOCIAL" preview captured read-only. Originals still missing: iOS app, D-Bot source, gold-globe art |
 | SC-3 | Independent GitHub repo | completed | cleansmokeflorida-max/socleansocial |
-| SC-4 | Build & test | in progress | Pilot on feature/first-pilot: print-file checker, D-Bot, check-ins, marketplace review queue, services, web app. 40/40 tests. Next: security/a11y tests, RLS migration, browser check, docs |
+| SC-4 | Build & test | in progress | Pilot on feature/first-pilot (d855156): print-file checker, D-Bot, check-ins, marketplace review queue, services, web app. Claude-made images removed; hero shows a labeled slot for an owner-approved photo. 42/42 tests. Next: security/a11y tests, RLS migration, browser check, docs |
 | SC-5 | Weekly + monthly memberships | tested | Maker Plus $4.99/wk or $16.99/mo; Creator Pro $9.99/wk or $34.99/mo; test-mode billing |
 | SC-6 | Acquisition & revenue system | tested | Promo FOUNDINGMAKER, ORBIT- referrals, UTM attribution; kit $15 and three services |
 | SC-7 | Commit + evidence | in progress | Pilot pushed to feature/first-pilot as work in progress |

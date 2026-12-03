@@ -9,11 +9,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const loadBrief = () => JSON.parse(fs.readFileSync(path.join(HERE, 'brief.json'), 'utf8'));
 
-const LANE_TYPES = {
-  social: ['post', 'video_script', 'community_prompt'],
-  research: ['market_comparison', 'research_note', 'lead_list'],
-  art: ['image_brief', 'image_asset'],
-};
+const PITCH = 'business_model_pitch';
 const BRAND_NAMES = /\b(smokesesh|cleansmoke(?:\s+makers)?|socleansocial|megoshowdj|megoshow)\b/gi;
 
 // Each check: [rule id, regex, message]. Text is scanned with brand names removed so "SmokeSesh" never trips R6.
@@ -42,12 +38,98 @@ const ART_AVOID = {
   socleansocial: /\b(smoke|smoking|smoky|vapes?|prosthe\w*|medical device|casino)\b/i,
   megoshowdj: /\b(turntables?|dj decks?|decks|headphones|dj booth|mixer|mixing desk)\b/i,
 };
+// R16: images must read as real photographs. Claude's flat/vector art was rejected by the owner.
+const PHOTO_RE = /\b(photo(?:graph)?s?|photoreal\w*|hyper[- ]?real\w*|shot on|lens|\d{2,3}\s?mm|f\/\d|dslr|mirrorless|bokeh|depth of field|natural light|window light|studio light\w*|golden hour|blue hour)\b/i;
+const NOT_PHOTO_RE = /\b(vector|flat (?:design|illustration|icon|style|colou?rs?|art)|cartoon\w*|clip[- ]?art|illustration|illustrated|icons?|emoji|line art|doodle|anime|kawaii|low[- ]poly|isometric|3d render(?:ed|ing)?|render(?:ed)? in 3d|cgi|mascot|stickers?|glyph)\b/i;
+const PITCH_ROLES_REQUIRED = ['problem', 'offer', 'how_it_makes_money'];
+const PITCH_ROLES = ['hook', 'problem', 'offer', 'how_it_makes_money', 'proof_plan', 'call_to_action'];
 const PRICE_RE = /\$\s?(\d{1,4}(?:\.\d{2})?)/g;
 const PREVIEW_RE = /\b(coming soon|preview|waitlist|not live yet|test mode)\b/i;
 const URL_RE = /https?:\/\/[^\s)"'<>\]]+/gi;
 const PLACEHOLDER_RE = /\{[A-Z_]+_URL\}/;
 
 const scrub = s => String(s ?? '').replace(BRAND_NAMES, ' ');
+const str = v => (typeof v === 'string' ? v : '');
+const nonEmpty = v => typeof v === 'string' && v.trim().length > 0;
+const isNum = v => typeof v === 'number' && Number.isFinite(v);
+
+// Text the public could see. Pitch assumptions and risks are internal notes: only scanned for secrets and personal data.
+function publicText(item) {
+  const scenes = Array.isArray(item.video?.scenes) ? item.video.scenes : [];
+  return [item.copy, item.imagePrompt, item.altText, item.title, item.problem, item.customer, item.offer, item.revenueMechanics,
+    item.testPlan?.hypothesis, item.video?.title, ...(Array.isArray(item.pricing) ? item.pricing.map(p => p?.name) : []),
+    ...scenes.flatMap(sc => [sc?.visual, sc?.voiceover, sc?.onScreenText, sc?.keyframePrompt]),
+    ...(item.claims || []).map(c => c?.text)].filter(x => typeof x === 'string' && x).join('\n');
+}
+const internalText = item => [...(Array.isArray(item.assumptions) ? item.assumptions : []), ...(Array.isArray(item.risks) ? item.risks : [])].map(str).join('\n');
+
+function checkPhotoPrompt(prompt, where, err) {
+  if (!PHOTO_RE.test(prompt)) err('R16', `${where}: describe a real photograph (camera or lens, lighting, setting); hyper-real photos only`);
+  const bad = prompt.match(NOT_PHOTO_RE);
+  if (bad) err('R16', `${where}: "${bad[0]}" is not a photographic style; hyper-real photos only`);
+}
+
+function checkPitch(item, division, brief, err, warn) {
+  const ev = brief.evaluation;
+  for (const k of ['title', 'problem', 'customer', 'offer', 'revenueMechanics']) if (!nonEmpty(item[k])) err('R17', `Pitch needs ${k}`);
+  if (!Array.isArray(item.assumptions) || !item.assumptions.length) err('R17', 'Pitch needs assumptions, each one labeled as an assumption');
+  if (!Array.isArray(item.risks) || !item.risks.length) err('R17', 'Pitch needs risks');
+
+  // Prices: approved items must be on the brand's list; anything else is a proposal for the owner.
+  const pricing = Array.isArray(item.pricing) ? item.pricing : [];
+  if (!pricing.length) err('R17', 'Pitch needs pricing (each item approved or proposed)');
+  const proposed = new Set();
+  for (const p of pricing) {
+    if (!nonEmpty(p?.name) || !(isNum(p?.priceUsd) || isNum(p?.percent))) { err('R17', 'Each pricing item needs a name and priceUsd (or percent)'); continue; }
+    if (!['approved', 'proposed'].includes(p.status)) err('R9', `Pricing "${p.name}": status must be approved or proposed`);
+    if (p.status === 'approved' && isNum(p.priceUsd) && !division.approvedPrices.includes(p.priceUsd)) err('R9', `Pricing "${p.name}": $${p.priceUsd} is not an approved ${division.name} price; mark it proposed`);
+    if (p.status === 'proposed' && isNum(p.priceUsd)) proposed.add(p.priceUsd);
+  }
+
+  const ue = item.unitEconomics || {};
+  for (const k of ['revenuePerUnitUsd', 'variableCostPerUnitUsd', 'monthlyFixedCostUsd', 'unitsPerMonthAssumption']) if (!isNum(ue[k]) || ue[k] < 0) err('R17', `unitEconomics.${k} must be a number of 0 or more`);
+  if (!nonEmpty(ue.unit)) err('R17', 'unitEconomics.unit must say what one sale is');
+
+  const tp = item.testPlan || {};
+  if (!nonEmpty(tp.hypothesis)) err('R17', 'testPlan needs a hypothesis');
+  if (!ev.trialMetrics.some(m => m.id === tp.metric)) err('R17', `testPlan.metric must be one of ${ev.trialMetrics.map(m => m.id).join(', ')}`);
+  if (!Number.isInteger(tp.successThreshold) || tp.successThreshold < 1) err('R17', 'testPlan.successThreshold must be a whole number of 1 or more');
+  if (!Number.isInteger(tp.durationDays) || tp.durationDays < 1 || tp.durationDays > ev.maxTrialDays) err('R17', `testPlan.durationDays must be 1 to ${ev.maxTrialDays}`);
+  if (tp.costUsd !== 0) err('R2', 'testPlan.costUsd must be 0: authorized spending is $0');
+  if (tp.organicOnly !== true) err('R2', 'testPlan.organicOnly must be true: no paid ads or boosting');
+  if (!item.link) warn('R7', 'Add the tracked link the trial will use');
+
+  const v = item.video;
+  if (!v || typeof v !== 'object') { err('R17', 'Every pitch needs a video: an explainer script with scenes'); return; }
+  if (v.captions !== true) err('R12', 'Pitch video needs captions: true');
+  if (v.aiDisclosure !== true) err('R15', 'Pitch video needs aiDisclosure: true (AI keyframes are labeled)');
+  if (!isNum(v.durationSec) || v.durationSec < 20 || v.durationSec > 120) err('R17', 'Pitch video durationSec must be 20 to 120');
+  if (/\bclon(?:e|ed|ing)\b/i.test(str(v.voice)) && !/\bno cloning\b/i.test(str(v.voice))) err('R11', 'No voice cloning');
+  const scenes = Array.isArray(v.scenes) ? v.scenes : [];
+  if (scenes.length < 3) err('R17', 'Pitch video needs at least 3 scenes');
+  const roles = new Set(scenes.map(sc => sc?.role));
+  for (const r of PITCH_ROLES_REQUIRED) if (!roles.has(r)) err('R17', `Pitch video needs a "${r}" scene that explains the business model`);
+  const total = scenes.reduce((n, sc) => n + (isNum(sc?.seconds) ? sc.seconds : 0), 0);
+  if (scenes.length && isNum(v.durationSec) && Math.abs(total - v.durationSec) > 2) err('R17', `Scene seconds add up to ${total}, but durationSec is ${v.durationSec}`);
+  const avoid = ART_AVOID[division.id];
+  scenes.forEach((sc, i) => {
+    const where = `scene ${i + 1}`;
+    if (!PITCH_ROLES.includes(sc?.role)) err('R17', `${where}: role must be one of ${PITCH_ROLES.join(', ')}`);
+    if (!isNum(sc?.seconds) || sc.seconds <= 0) err('R17', `${where}: needs seconds`);
+    for (const k of ['visual', 'voiceover', 'onScreenText', 'keyframePrompt']) if (!nonEmpty(sc?.[k])) err('R17', `${where}: needs ${k}`);
+    checkPhotoPrompt(str(sc?.keyframePrompt), `${where} keyframe`, err);
+    const m = avoid && scrub(`${str(sc?.keyframePrompt)}\n${str(sc?.visual)}`).match(avoid);
+    if (m) err(division.id === 'megoshowdj' ? 'R5' : 'R6', `${where}: imagery not allowed for ${division.name} ("${m[0]}")`);
+    // Prices spoken or shown: approved ones need a preview label, anything else must be a labeled proposal.
+    const said = `${str(sc?.voiceover)}\n${str(sc?.onScreenText)}`;
+    for (const [, n] of said.matchAll(PRICE_RE)) {
+      const price = Number(n);
+      if (division.approvedPrices.includes(price)) { if (!/\b(coming soon|preview|waitlist|proposed)\b/i.test(said)) err('R9', `${where}: $${price} must say 'Coming soon' while live billing is off`); }
+      else if (!proposed.has(price)) err('R9', `${where}: $${price} is neither an approved ${division.name} price nor a proposed price in pricing`);
+      else if (!/\bproposed\b/i.test(said)) err('R9', `${where}: $${price} is a proposal and must say 'proposed'`);
+    }
+  });
+}
 
 function checkLink(raw, brandId, add, where) {
   if (PLACEHOLDER_RE.test(raw)) { add('warning', 'R7', `${where}: landing URL is a placeholder until the owner supplies it`); return; }
@@ -76,7 +158,9 @@ export function checkSubmission(sub, brief = loadBrief()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(sub.week || ''))) add('warning', 'ENTRY', 'week should be the Monday date, YYYY-MM-DD');
   if (!Array.isArray(sub.items) || !sub.items.length) { add('error', 'ENTRY', 'items must be a non-empty array'); return finish(findings, sub); }
 
-  const allowedTypes = LANE_TYPES[comp.lane];
+  const allowedTypes = brief.lanes[comp.lane].itemTypes;
+  if (sub.items.filter(i => i?.type === PITCH).length > 2) add('error', 'R17', 'Up to 2 business-model pitches per brand per week');
+  const rejected = (brief.rejectedAssets?.items || []).map(a => a.match).filter(Boolean);
   const ids = new Set();
   for (const item of sub.items) {
     const id = item?.id || '(no id)';
@@ -88,10 +172,10 @@ export function checkSubmission(sub, brief = loadBrief()) {
     if (item.needsOwnerApproval !== true) err('R2', 'needsOwnerApproval must be true: only the owner publishes');
     for (const k of ['publishAt', 'scheduledFor', 'postedAt', 'sendTo']) if (item[k]) err('R2', `Competitors never publish, schedule or send (${k})`);
 
-    const text = [item.copy, item.imagePrompt, item.altText, item.title, ...(item.claims || []).map(c => c.text)].filter(Boolean).join('\n');
-    const scanned = scrub(text);
+    const scanned = scrub(publicText(item));
+    const internal = scrub(internalText(item));
     for (const [rule, re, msg, exemptField] of [...COPY_CHECKS, ...(BRAND_COPY_CHECKS[division.id] || [])]) {
-      const m = scanned.match(re);
+      const m = scanned.match(re) || (['R3', 'R13'].includes(rule) ? internal.match(re) : null);
       if (!m) continue;
       if (exemptField && typeof item[exemptField] === 'string' && item[exemptField].trim()) { warn(rule, `${msg} ("${m[0]}"): allowed only because a qualified reviewer is named; the owner must confirm`); continue; }
       err(rule, `${msg} ("${m[0]}")`);
@@ -105,8 +189,11 @@ export function checkSubmission(sub, brief = loadBrief()) {
       if (!PREVIEW_RE.test(item.copy)) err('R9', "Live billing is off: any price must say 'Coming soon', 'preview' or 'waitlist'");
     }
 
+    const everything = `${publicText(item)}\n${internalText(item)}\n${str(item.link)}`;
+    for (const r of rejected) if (everything.includes(r)) err('R16', `Uses ${r}, an image Claude made that the owner rejected (WRONG / ERROR / BAD)`);
+
     // Links: the item link and any link in the copy need the BLACKWELL UTM format.
-    if (comp.lane !== 'research') {
+    if (comp.lane !== 'research' || item.type === PITCH) {
       const links = [...(item.link ? [item.link] : []), ...String(item.copy || '').match(URL_RE) || []];
       if (['post', 'video_script'].includes(item.type) && !item.link) warn('R7', 'Add one tracked link so results can be measured');
       for (const l of new Set(links)) checkLink(l, division.id, (lvl, r, m) => add(lvl, r, m, id), 'link');
@@ -123,9 +210,13 @@ export function checkSubmission(sub, brief = loadBrief()) {
 
     // Lane-specific requirements.
     if (item.type === 'video_script' && item.captions !== true) err('R12', 'Video scripts need captions: true');
-    if (comp.lane === 'art') {
+    if (item.type === 'video_script' && item.aiVisuals === true && item.aiDisclosure !== true) err('R15', 'Video scripts with AI visuals need aiDisclosure: true');
+    if (item.type === PITCH) checkPitch(item, division, brief, err, warn);
+    if (['image_brief', 'image_asset'].includes(item.type)) {
       if (!item.altText || String(item.altText).trim().length < 15) err('R12', 'Every image needs alt text (at least 15 characters)');
+      else if (!/\bAI[- ]generated\b/i.test(item.altText)) err('R15', "Alt text must say the image is AI-generated (start it with 'AI-generated photo:')");
       if (!item.imagePrompt) err('ENTRY', 'Art items need the imagePrompt used');
+      else checkPhotoPrompt(String(item.imagePrompt), 'imagePrompt', err);
       const avoid = ART_AVOID[division.id];
       const m = avoid && scrub(`${item.imagePrompt || ''}\n${item.altText || ''}`).match(avoid);
       if (m) err(division.id === 'megoshowdj' ? 'R5' : 'R6', `Imagery not allowed for ${division.name} ("${m[0]}")`);

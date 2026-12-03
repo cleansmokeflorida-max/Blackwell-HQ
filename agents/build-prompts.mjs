@@ -14,6 +14,7 @@ function divisionBlock(d, lane) {
   const lines = [`### ${d.name}`, d.what];
   if (d.tagline) lines.push(`Tagline: "${d.tagline}"`);
   if (d.nameNote) lines.push(`**${d.nameNote}**`);
+  if (d.pitchNote) lines.push(`**Pitches:** ${d.pitchNote}`);
   lines.push('', '**Customers**', bullets(d.customers), '', '**How it makes money**',
     bullets(d.revenueModel.map(r => `${r.stream}: ${r.how}. Price: ${r.price}.`)));
   if (d.freeTier) lines.push('', `**Free tier (always free):** ${d.freeTier}`);
@@ -23,21 +24,100 @@ function divisionBlock(d, lane) {
     `**Landing URL for tracked links:** ${d.landingUrl}${d.landingUrl.startsWith('{') ? ' (placeholder: the owner will supply it)' : ''}`);
   const k = d.kit;
   lines.push('', '**Brand kit**', `- Palette: ${Object.entries(k.palette).map(([n, h]) => `${n} ${h}`).join(', ')}`, `- Voice: ${k.voice}`);
-  if (lane === 'art' || lane === 'social') lines.push(`- Imagery to use: ${k.imageryUse.join(', ')}`, `- Imagery never to use: ${k.imageryAvoid.join(', ')}`);
+  lines.push(`- Photo subjects to use: ${k.imageryUse.join('; ')}`, `- Imagery never to use: ${k.imageryAvoid.join(', ')}`);
   if (d.extraRules?.length) lines.push('', '**Brand-specific rules**', bullets(d.extraRules));
   return lines.join('\n');
 }
 
+const exampleLink = (b, content) => `${b.divisions.find(d => d.id === 'socleansocial').landingUrl}?utm_source=instagram&utm_medium=referral&utm_campaign=blackwell_socleansocial_maker_plus_launch&utm_content=${content}`;
+
 const example = (b, comp) => {
-  const div = b.divisions.find(d => d.id === 'socleansocial');
-  const link = `${div.landingUrl}?utm_source=instagram&utm_medium=referral&utm_campaign=blackwell_socleansocial_maker_plus_launch&utm_content=ig-01`;
+  const link = exampleLink(b, 'ig-01');
   const items = {
     social: [{ id: 'ig-01', type: 'post', channel: 'instagram', copy: `Your STL deserves a check-up before it meets the bed. Free geometry check: watertight, size, volume, fit. Maker Plus is coming soon: $4.99/week or $16.99/month. ${link}`, link, relationship: 'owned', needsOwnerApproval: true }],
     research: [{ id: 'mc-01', type: 'market_comparison', channel: 'none', copy: 'Two public examples of paid maker memberships and what they include.', sources: [{ url: 'https://example.com/pricing', title: 'Example pricing page', accessed: b.version }], claims: [{ text: 'Example Co charges $X per month for its maker plan (replace with the real figure).', source: 'https://example.com/pricing' }], needsOwnerApproval: true }],
-    art: [{ id: 'logo-01', type: 'image_asset', channel: 'none', imagePrompt: 'Logo: a glossy gold globe with a tilted neon blue orbit ring and a small lime satellite, wordmark "SoCleanSocial", deep navy background #070B12', altText: 'SoCleanSocial logo: gold globe circled by a neon blue orbit with a lime satellite.', needsOwnerApproval: true }],
+    art: [{ id: 'logo-photo-01', type: 'image_asset', channel: 'none', imagePrompt: 'Hyper-real photo of a brushed-brass sign reading "SoCleanSocial" mounted on a pegboard wall in a bright home 3D-printing workshop, a polished gold globe on the workbench below, shot on a 50mm lens, soft window light, shallow depth of field, deep navy wall paint', altText: 'AI-generated photo: a brushed-brass SoCleanSocial sign on a workshop pegboard above a gold globe on a workbench.', needsOwnerApproval: true }],
   }[comp.lane];
   return JSON.stringify({ competitor: comp.id, brand: 'socleansocial', week: b.version, items }, null, 2);
 };
+
+// A complete pitch that passes the checker and the model test. Numbers in unitEconomics are labeled assumptions.
+export const examplePitch = (b, comp) => {
+  const kf = what => `Hyper-real photo, ${what}, shot on a 50mm lens, soft workshop window light, shallow depth of field`;
+  const pitch = {
+    id: 'pitch-01', type: 'business_model_pitch', channel: 'none',
+    title: 'Free print check to Maker Plus waitlist',
+    problem: 'Makers lose filament and hours on model files with holes or the wrong size, and only find out halfway through a print.',
+    customer: 'Hobby and small-business makers with a home 3D printer.',
+    offer: 'The free geometry check stays free (3 a day). Maker Plus adds more checks, more D-Bot messages, checklists and saved collections.',
+    revenueMechanics: 'Weekly or monthly membership. Each free check shows what Maker Plus adds, and the upgrade button leads to the waitlist until the owner turns on live billing.',
+    pricing: [
+      { name: 'Maker Plus weekly', priceUsd: 4.99, interval: 'week', status: 'approved' },
+      { name: 'Maker Plus monthly', priceUsd: 16.99, interval: 'month', status: 'approved' },
+    ],
+    assumptions: ['Assumption: about 2 in 100 people who run a free check join the waitlist.', 'Assumption: most members choose monthly.', 'Assumption: hosting and support cost about $0.50 per member per month.'],
+    unitEconomics: { unit: 'one monthly Maker Plus membership', revenuePerUnitUsd: 16.99, variableCostPerUnitUsd: 0.5, monthlyFixedCostUsd: 0, unitsPerMonthAssumption: 10 },
+    testPlan: { hypothesis: 'Makers who see a free check in action will join the Maker Plus waitlist.', channel: 'instagram', metric: 'waitlist_signups', successThreshold: 15, durationDays: 14, costUsd: 0, organicOnly: true },
+    video: {
+      title: 'Your print failed before it started', aspect: '9:16', durationSec: 40, captions: true, aiDisclosure: true, voice: "stock voice or the owner's own voice; no cloning",
+      scenes: [
+        { role: 'hook', seconds: 4, visual: 'A failed print peeling off the bed', voiceover: 'This print failed before it started.', onScreenText: 'Failed before it started', keyframePrompt: kf('macro view of a failed 3D print with stringy plastic peeling off a textured print bed') },
+        { role: 'problem', seconds: 8, visual: 'Maker frowning at a laptop next to the printer', voiceover: 'A hole in the model file or the wrong size wastes hours and filament.', onScreenText: 'Holes + wrong size = wasted hours', keyframePrompt: kf('a maker at a workbench looking at a laptop beside a paused 3D printer, face turned away from camera') },
+        { role: 'offer', seconds: 10, visual: 'Laptop screen with a generic check report', voiceover: 'Run a free geometry check first: watertight, size, volume and fit.', onScreenText: 'Free check: watertight, size, volume, fit', keyframePrompt: kf('a laptop on a workbench showing a generic 3D model report screen with no software logos') },
+        { role: 'how_it_makes_money', seconds: 10, visual: 'Hands holding a clean printed part', voiceover: 'Need more checks and the full toolkit? Maker Plus is coming soon at $4.99 a week or $16.99 a month.', onScreenText: 'Maker Plus, coming soon: $4.99/week or $16.99/month', keyframePrompt: kf("a maker's hands holding a clean printed bracket next to digital calipers") },
+        { role: 'call_to_action', seconds: 8, visual: 'Printer finishing a clean print', voiceover: 'Free checks stay free. Join the waitlist at the link.', onScreenText: 'Free check + waitlist: link in bio', keyframePrompt: kf('a 3D printer finishing a clean print in a bright home workshop, layer lines in sharp detail') },
+      ],
+    },
+    risks: ['A geometry check is not proof that a file prints, so every video says checks are geometry only.', 'Waitlist joins may not turn into paying members once billing is live.'],
+    link: exampleLink(b, 'pitch-01'),
+    needsOwnerApproval: true,
+  };
+  if (comp.lane === 'research') {
+    pitch.sources = [{ url: 'https://example.com/maker-membership-pricing', title: 'Example competitor pricing page (replace with a real one)', accessed: b.version }];
+    pitch.claims = [{ text: 'Example Co sells a maker membership (replace with the real offer and price).', source: 'https://example.com/maker-membership-pricing' }];
+  }
+  return JSON.stringify({ competitor: comp.id, brand: 'socleansocial', week: b.version, items: [pitch] }, null, 2);
+};
+
+const bt = '`';
+function pitchSection(b, comp) {
+  const ev = b.evaluation;
+  return `## Business-model pitches: every idea needs a video base
+Up to 2 pitches per brand per week, as ${bt}business_model_pitch${bt} items. A pitch explains one way the brand makes money and includes the explainer video that sells the idea.
+
+- **The model:** problem, customer, offer (the free tier stays free) and revenueMechanics: exactly how the money comes in.
+- **Pricing:** each item is ${bt}approved${bt} (must be on the brand's approved list) or ${bt}proposed${bt} (a suggestion for the owner). A proposed price may appear in the pitch video only with the word "proposed", and never in public posts until the owner approves it.
+- **Assumptions:** every guess goes in ${bt}assumptions${bt}, starting "Assumption:". Never present a guess as a fact or a result.
+- **unitEconomics:** revenue per sale, variable cost per sale, monthly fixed cost and assumed sales per month. Claude computes the model test from these numbers.
+- **testPlan:** a free, organic test of 1 to ${ev.maxTrialDays} days: hypothesis, channel, one metric (${ev.trialMetrics.map(m => `${bt}${m.id}${bt}`).join(', ')}), a success threshold, ${bt}costUsd: 0${bt} and ${bt}organicOnly: true${bt}.
+- **video:** 20 to 120 seconds, ${bt}captions: true${bt}, ${bt}aiDisclosure: true${bt}, a stock or owner-approved voice (no cloning), and at least 3 scenes that add up to the duration. Scenes must include ${bt}problem${bt}, ${bt}offer${bt} and ${bt}how_it_makes_money${bt}. Every scene has visual, voiceover, onScreenText and a hyper-real ${bt}keyframePrompt${bt}${comp.lane === 'art' ? ' (you render these keyframes)' : ' (Nano Banana 2.0 renders the keyframes)'}.
+- **risks:** what could go wrong and how the rules keep it safe.
+
+### How pitches are judged: evaluation, test and trial
+${ev.stages.map((s, i) => `${i + 1}. **${s.name}.** ${s.what}`).join('\n')}
+
+Owner rubric (each scored 1 to 5): ${ev.rubric.map(r => `${r.name} ${r.weight}%`).join(', ')}.
+
+Trial metric weights: ${ev.trialMetrics.map(m => `${m.id} x${m.weight} (${m.what})`).join('; ')}. ${ev.trialScore}
+
+**Winner:** ${ev.winner}`;
+}
+
+function photoSection(b, comp) {
+  const ps = b.lanes.art.photoStandard;
+  return `## Photo standard: hyper-real photos only
+${comp.lane === 'art' ? 'Everything you make' : 'Every keyframe you write'} must read as a real photograph. ${ps.required}
+
+Banned styles: ${ps.banned.join(', ')}. Alt text starts "AI-generated photo:". Never present an AI photo as a real member, customer, event, crowd, venue or print result.`;
+}
+
+function rejectedSection(b) {
+  const r = b.rejectedAssets;
+  return `## Rejected images: ${r.label}
+${r.reason}
+
+${r.items.map(a => `- **${a.status}:** ${a.what}`).join('\n')}`;
+}
 
 export function buildPrompt(b, comp) {
   const lane = b.lanes[comp.lane];
@@ -64,6 +144,12 @@ ${bullets(lane.weeklyDeliverablesPerBrand)}
 
 Item types you may submit: ${lane.itemTypes.join(', ')}.
 
+${pitchSection(b, comp)}
+
+${photoSection(b, comp)}
+
+${rejectedSection(b)}
+
 ## Event rules (all apply to you, no exceptions)
 ${b.rules.map(r => `${r.id}. **${r.title}.** ${r.text}`).join('\n')}
 
@@ -83,13 +169,20 @@ Example:
 ${example(b, comp)}
 \`\`\`
 
+Example pitch (with its video base):
+\`\`\`json
+${examplePitch(b, comp)}
+\`\`\`
+
 ## Check yourself before you submit
 - Every item has needsOwnerApproval: true, and nothing is posted, sent, scheduled or bought.
 - Every price is on the brand's approved list and says "Coming soon" (MEGOSHOWDJ: no prices at all yet).
 - Every link uses the tracked link format, and any link to a sister brand says it is a separate business.
 - No numbers you cannot prove, no "live now", no fake reviews, no guarantees, no medical claims.
 - Nothing about drugs, smoking, vaping, nicotine, gambling or pirated media. MEGOSHOWDJ never DJs.
-${comp.lane === 'art' ? '- Every image has alt text and the exact prompt you used. No other brands\' logos, no real people.\n' : ''}${comp.lane === 'research' ? '- Every claim points to a source URL with the date you checked it. No personal contact details.\n' : ''}${comp.lane === 'social' ? '- Every video script has captions: true and a hook in the first 2 seconds.\n' : ''}
+- Every pitch has a video with captions, aiDisclosure, at least 3 scenes (problem, offer, how it makes money) and a hyper-real keyframe per scene, plus a free test of 14 days or less.
+- Every image or keyframe is a hyper-real photo (camera or lens, lighting, setting). Nothing flat, vector, cartoon or illustrated, and nothing based on the rejected images.
+${comp.lane === 'art' ? '- Every image has alt text starting "AI-generated photo:" and the exact prompt you used. No other brands\' logos, no real people.\n' : ''}${comp.lane === 'research' ? '- Every claim points to a source URL with the date you checked it. No personal contact details.\n' : ''}${comp.lane === 'social' ? '- Every video script has captions: true and a hook in the first 2 seconds.\n' : ''}
 ## Waiting on the owner (do not work around these)
 ${bullets(b.approvalsWaitingOnOwner)}
 `;
@@ -111,6 +204,17 @@ Paste \`prompts/<competitor>.md\` into that model. Run every reply through \`nod
 
 ## Scoring
 ${bullets(b.competition.scoring)}
+
+## Pitch evaluation
+${b.evaluation.stages.map((s, i) => `${i + 1}. **${s.name}.** ${s.what}`).join('\n')}
+
+Owner rubric: ${b.evaluation.rubric.map(r => `${r.name} ${r.weight}%`).join(', ')}. Trial metrics: ${b.evaluation.trialMetrics.map(m => `${m.id} x${m.weight}`).join(', ')}. ${b.evaluation.trialScore}
+
+**Winner:** ${b.evaluation.winner}
+
+Run \`node agents/evaluate.mjs\` to rebuild \`evaluations/LEADERBOARD.md\`. Owner scores go in \`evaluations/judges.json\`; verified trial numbers, with their source, go in \`evaluations/trials.json\`.
+
+${rejectedSection(b)}
 
 ## Rules
 ${b.rules.map(r => `${r.id}. **${r.title}.** ${r.text}`).join('\n')}

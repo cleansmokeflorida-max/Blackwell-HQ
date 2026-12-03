@@ -17,7 +17,11 @@ test('brief: lanes, competitors and rules are complete; ChatGPT is out of the ra
   const ids = brief.competition.competitors.map(c => c.id);
   assert.deepEqual(ids, ['grok', 'perplexity', 'nano-banana', 'chatgpt']);
   assert.equal(brief.competition.competitors.find(c => c.id === 'chatgpt').status, 'not_in_race');
-  assert.deepEqual(brief.rules.map(r => r.id), ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R14']);
+  assert.deepEqual(brief.rules.map(r => r.id), Array.from({ length: 17 }, (_, i) => `R${i + 1}`));
+  for (const lane of Object.values(brief.lanes)) assert.ok(lane.itemTypes.includes('business_model_pitch'), 'every lane can pitch');
+  assert.match(brief.lanes.art.mission, /hyper-real photographs/);
+  assert.ok(brief.rejectedAssets.items.every(a => a.status === 'WRONG / ERROR / BAD'));
+  for (const d of brief.divisions) assert.doesNotMatch(d.kit.imageryUse.join(' '), /neon blue orbit|lime satellite|chat bubbles|play buttons|sparkles/, `${d.id} still uses Claude's rejected concepts`);
   assert.deepEqual(brief.divisions.map(d => d.id), ['megoshowdj', 'smokesesh', 'socleansocial']);
   assert.equal(brief.divisions.find(d => d.id === 'megoshowdj').approvedPrices.length, 0, 'MEGOSHOWDJ prices wait for the owner');
 });
@@ -48,6 +52,14 @@ test('prompts: one per active competitor, each carries framing, every rule, pric
   assert.match(out['perplexity.md'], /Every claim points to a source URL/);
   assert.match(out['nano-banana.md'], /Imagery never to use: turntables/);
   assert.match(out['nano-banana.md'], /structure, foundations and computing/);
+  for (const name of ['grok.md', 'perplexity.md', 'nano-banana.md', 'COMPETITION_BRIEF.md']) {
+    assert.match(out[name], /WRONG \/ ERROR \/ BAD/, `${name} lists the rejected images`);
+    assert.match(out[name], /Verified trial/, `${name} explains the trial stage`);
+  }
+  for (const name of ['grok.md', 'perplexity.md', 'nano-banana.md']) {
+    assert.match(out[name], /every idea needs a video base/);
+    assert.match(out[name], /hyper-real photos only/);
+  }
 });
 
 test('generated prompt files on disk are up to date with brief.json', () => {
@@ -58,12 +70,14 @@ test('generated prompt files on disk are up to date with brief.json', () => {
   }
 });
 
-test('the example submission inside every prompt passes the checker', () => {
+test('every example inside every prompt passes the checker, and each prompt has a pitch example', () => {
   for (const [name, text] of Object.entries(buildAll(brief))) {
-    const m = text.match(/```json\n([\s\S]+?)\n```/);
-    if (!m) continue;
-    const r = checkSubmission(JSON.parse(m[1]), brief);
-    assert.equal(r.ok, true, `${name}: ${JSON.stringify(r.errors)}`);
+    const blocks = [...text.matchAll(/```json\n([\s\S]+?)\n```/g)].map(m => JSON.parse(m[1]));
+    if (name !== 'COMPETITION_BRIEF.md') assert.ok(blocks.some(b => b.items[0].type === 'business_model_pitch'), `${name} has no pitch example`);
+    for (const b of blocks) {
+      const r = checkSubmission(b, brief);
+      assert.equal(r.ok, true, `${name}: ${JSON.stringify(r.errors)}`);
+    }
   }
 });
 
@@ -120,13 +134,19 @@ test('checker: links need the BLACKWELL UTM format; sister-brand links must say 
   assert.equal(checkSubmission(sub([post({ relationship: 'affiliate', copy: 'Our favorite calipers (Affiliate link).' })]), brief).ok, true);
 });
 
-test('checker: video captions, art alt text and imagery bans, research sources', () => {
+test('checker: video captions, hyper-real photos, AI labels, rejected images, imagery bans, research sources', () => {
   assert.ok(rules(checkSubmission(sub([post({ id: 'v1', type: 'video_script' })]), brief)).includes('R12'));
-  const art = (o, brand = 'smokesesh') => checkSubmission({ competitor: 'nano-banana', brand, week: '2026-11-30', items: [{ id: 'a1', type: 'image_asset', imagePrompt: 'Gold chat bubble with a play symbol on black', altText: 'SmokeSesh logo: gold chat bubble with a black play symbol.', needsOwnerApproval: true, ...o }] }, brief);
+  assert.ok(rules(checkSubmission(sub([post({ id: 'v2', type: 'video_script', captions: true, aiVisuals: true })]), brief)).includes('R15'));
+  const art = (o, brand = 'smokesesh') => checkSubmission({ competitor: 'nano-banana', brand, week: '2026-11-30', items: [{ id: 'a1', type: 'image_asset', imagePrompt: 'Hyper-real photo of a brushed-gold SmokeSesh sign on a black marble wall in a lounge, shot on a 35mm lens, warm practical lighting', altText: 'AI-generated photo: a brushed-gold SmokeSesh sign on a black marble lounge wall.', needsOwnerApproval: true, ...o }] }, brief);
   assert.equal(art({}).ok, true);
   assert.ok(rules(art({ altText: '' })).includes('R12'));
-  assert.ok(rules(art({ imagePrompt: 'Gold lounge with soft smoke rising' })).includes('R6'));
-  assert.ok(rules(art({ imagePrompt: 'Ticket stub next to DJ turntables' }, 'megoshowdj')).includes('R5'));
+  assert.ok(rules(art({ altText: 'A brushed-gold SmokeSesh sign on a lounge wall.' })).includes('R15'), 'alt text must say AI-generated');
+  assert.ok(rules(art({ imagePrompt: 'Gold chat bubble with a play symbol on black' })).includes('R16'), 'not described as a photo');
+  assert.ok(rules(art({ imagePrompt: 'Flat vector logo, gold chat bubble icon, photo-style lighting' })).includes('R16'), 'vector or icon style is banned');
+  assert.ok(rules(art({ imagePrompt: 'Cartoon mascot holding a phone, 50mm lens' })).includes('R16'));
+  assert.ok(rules(art({ imagePrompt: 'Hyper-real photo remake of Canva draft DAHcqNUaD-c, 50mm lens' })).includes('R16'), 'rejected Claude image');
+  assert.ok(rules(art({ imagePrompt: 'Hyper-real photo of a gold lounge with soft smoke rising, 35mm lens' })).includes('R6'));
+  assert.ok(rules(art({ imagePrompt: 'Hyper-real photo of a ticket stub next to DJ turntables, 35mm lens' }, 'megoshowdj')).includes('R5'));
   const research = o => checkSubmission({ competitor: 'perplexity', brand: 'megoshowdj', week: '2026-11-30', items: [{ id: 'r1', type: 'research_note', copy: 'Event data sources', sources: [{ url: 'https://example.org/api-terms', title: 'API terms', accessed: '2026-12-02' }], claims: [{ text: 'The API allows commercial use with attribution.', source: 'https://example.org/api-terms' }], needsOwnerApproval: true, ...o }] }, brief);
   assert.equal(research({}).ok, true);
   assert.ok(rules(research({ sources: [] })).includes('R4'));

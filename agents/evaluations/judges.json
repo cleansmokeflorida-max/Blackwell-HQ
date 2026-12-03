@@ -1,0 +1,4 @@
+{
+  "about": "Owner rubric scores. Only the owner fills this in; competitors and Claude never score pitches. One entry per pitch: { \"pitch\": \"<competitor>/<brand>/<week>/<item id>\", \"judge\": \"owner\", \"date\": \"YYYY-MM-DD\", \"scores\": { \"clarity\": 1-5, \"revenue\": 1-5, \"speed\": 1-5, \"brandFit\": 1-5, \"risk\": 1-5, \"video\": 1-5 }, \"notes\": \"optional\" }",
+  "scores": []
+}

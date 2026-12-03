@@ -1,0 +1,4 @@
+{
+  "about": "Verified trial results. Only the owner records these, from the business's own analytics, after a free organic test of up to 14 days. Never estimate or fill in a number you did not measure. One entry per pitch: { \"pitch\": \"<competitor>/<brand>/<week>/<item id>\", \"recordedBy\": \"owner\", \"start\": \"YYYY-MM-DD\", \"end\": \"YYYY-MM-DD\", \"metric\": \"utm_clicks | replies | buy_intent_clicks | waitlist_signups\", \"count\": 0, \"impressions\": 0, \"source\": \"where the numbers came from, e.g. 'Instagram post insights + SoCleanSocial waitlist export, 2026-12-20'\" }",
+  "trials": []
+}

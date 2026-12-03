@@ -40,6 +40,6 @@ Datadog (authorize in claude.ai connector settings).
 | Integration | Result |
 |---|---|
 | ElevenLabs | **Blocked**: "Your subscription has a failed or incomplete payment." Owner must settle the latest ElevenLabs invoice. No generation ran, nothing charged. |
-| Canva | 4 logo drafts created, then **AI credit quota exceeded** (D-Bot logo and 3 social posts did not run). |
+| Canva | 4 logo drafts created, then **AI credit quota exceeded**. The owner rejected all 4 drafts: **WRONG / ERROR / BAD**, never use (IDs in `agents/brief.json` rejectedAssets). |
 | Framer | Read-only inspection of the "sochill" project. No edits. |
 | GitHub | Push works through the session proxy; the `gh` CLI token is invalid. |

@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "BLACKWELL HQ: operating framework, competition brief, prompt builder and submission checker.",
+  "description": "BLACKWELL HQ: operating framework, competition brief, prompt builder, submission checker and pitch evaluator.",
   "scripts": {
     "prompts": "node agents/build-prompts.mjs",
     "check": "node agents/check-submission.mjs",
-    "test": "node --test agents/test/*.test.mjs"
+    "test": "node --test agents/test/*.test.mjs",
+    "evaluate": "node agents/evaluate.mjs"
   },
   "license": "UNLICENSED"
 }
