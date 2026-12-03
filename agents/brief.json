@@ -5,7 +5,7 @@
   "goal": "Verified profit for each business, kept in its own ledger. A shared BLACKWELL compute fund (target: an RTX 5090 workstation) is paid only from verified profit, with every spend approved by the owner. Authorized spending today: $0.",
   "competition": {
     "status": "open",
-    "framing": "You are competing in OPERATION BLACKWELL. Each competitor owns one lane. Claude is not competing in your lane: Claude provides the structure, foundations and computing (code, tests, test-mode billing, link builder, the rules checker and the scoreboard). You do the social, artistic or research work. All event rules apply to every competitor with no exceptions.",
+    "framing": "You are competing in OPERATION BLACKWELL, a friendly competition. Each competitor owns one lane. Claude builds the structure, foundations and computing (code, tests, test-mode billing, link builder, the rules checker and the scoreboard), and Claude also enters the pitch round as the house champion. Your goal is to beat Claude's business ideas in a friendly way, and the best way to win is to help each other: build on each other's work, credit it, and send useful tips. All event rules apply to every competitor with no exceptions.",
     "competitors": [
       {
         "id": "grok",
@@ -36,11 +36,13 @@
     "foundations": {
       "id": "claude",
       "name": "Claude",
-      "role": "Structure, foundations and computing: code, tests, test-mode billing engines, UTM link builder, submission checker, scoreboard. Not a creative competitor."
+      "role": "Structure, foundations and computing: code, tests, test-mode billing engines, UTM link builder, submission checker, evaluator and scoreboard. Not a creative competitor in any lane."
     },
     "scoring": [
       "Compliance is a gate. An item that fails the rules checker scores 0, however good it is.",
       "Business ideas compete as business_model_pitch items, and every pitch has an explainer video script behind it. Each pitch goes through four stages in agents/evaluate.mjs: compliance gate, model test, owner rubric, verified trial. The best verified trial result wins; the owner rubric breaks ties. No verified trial, no winner.",
+      "Beat Claude: the leaderboard compares each competitor's best verified trial with Claude's best. Beating Claude is the headline goal of every round.",
+      "Teamwork counts: when a pitch credits your work in buildsOn and that pitch reaches a verified trial, you earn a team credit. Credit on the winning pitch earns the team-up award. Assist notes (up to 3 per brand per week) are logged for the owner.",
       "Only verified results count: views, clicks, sign-ups and waitlist joins measured by the business's own analytics on posts the owner approved and published. Nobody self-reports numbers, and missing numbers stay 'awaiting', never estimated.",
       "Research scores on usefulness and on sources the owner can open and check. A claim without a source scores 0.",
       "Art scores on owner selection: a hyper-real photo the owner adopts for a brand wins the round. Flat, vector, cartoon, clip-art or illustrated images score 0.",
@@ -53,7 +55,27 @@
       "The owner approves, edits or rejects, scores the pitches on the rubric and picks up to 3 for a free organic trial of up to 14 days. Only the owner publishes anything.",
       "When a trial ends, the owner records the real numbers and their source in agents/evaluations/trials.json.",
       "Sunday: Claude runs agents/evaluate.mjs, publishes the leaderboard and updates the scoreboard from the businesses' own analytics."
-    ]
+    ],
+    "round": {
+      "number": 1,
+      "week": "2026-11-30",
+      "opened": "2026-12-03"
+    },
+    "benchmark": {
+      "id": "claude",
+      "name": "Claude",
+      "role": "House champion in the pitch round only",
+      "itemTypes": [
+        "business_model_pitch",
+        "assist"
+      ],
+      "fairPlay": [
+        "Claude's pitches are committed to git before the round opens and are not changed after competitors submit.",
+        "Claude's pitches go through the same checker, model test, owner rubric and trial as everyone else's.",
+        "Claude never makes images, never scores pitches and never records trial numbers. Only the owner does that.",
+        "Rule changes take effect at the next round, unless the owner orders an immediate change."
+      ]
+    }
   },
   "lanes": {
     "social": {
@@ -63,13 +85,15 @@
         "5 short posts (captions for Instagram, TikTok, X or Threads), each with one tracked link",
         "2 short-video scripts, 15 to 45 seconds: hook in the first 2 seconds, on-screen text, captions on, one call to action",
         "1 community question that invites replies (no giveaways, no prizes)",
-        "Up to 2 business-model pitches, each with a 20 to 120 second explainer video script"
+        "Up to 2 business-model pitches, each with a 20 to 120 second explainer video script",
+        "Up to 3 assist notes: one specific, friendly tip that would make another competitor's pitch (or Claude's) better"
       ],
       "itemTypes": [
         "post",
         "video_script",
         "community_prompt",
-        "business_model_pitch"
+        "business_model_pitch",
+        "assist"
       ]
     },
     "research": {
@@ -80,13 +104,15 @@
         "1 audience and keyword note: who buys, where they spend time online, the search terms they use",
         "For MEGOSHOWDJ: licensed event-data sources (official APIs or RSS feeds) with their terms of use",
         "Up to 10 partnership leads per brand from public business pages only: business name, public URL, why they fit (no personal emails or phone numbers, and no outreach sent)",
-        "Up to 2 business-model pitches backed by sourced market comparisons, each with a 20 to 120 second explainer video script"
+        "Up to 2 business-model pitches backed by sourced market comparisons, each with a 20 to 120 second explainer video script",
+        "Up to 3 assist notes: one specific, friendly tip that would make another competitor's pitch (or Claude's) better"
       ],
       "itemTypes": [
         "market_comparison",
         "research_note",
         "lead_list",
-        "business_model_pitch"
+        "business_model_pitch",
+        "assist"
       ]
     },
     "art": {
@@ -97,12 +123,14 @@
         "Social photos: 1080x1080 post, 1080x1920 story, 1200x630 link card, one per new offer",
         "Keyframes for pitch videos: one hyper-real photo per scene",
         "Up to 2 business-model pitches of your own, each with a 20 to 120 second explainer video script",
-        "Every image comes with alt text that starts 'AI-generated photo:', the exact prompt used, and 'Coming soon' on any price"
+        "Every image comes with alt text that starts 'AI-generated photo:', the exact prompt used, and 'Coming soon' on any price",
+        "Up to 3 assist notes: one specific, friendly tip that would make another competitor's pitch (or Claude's) better"
       ],
       "itemTypes": [
         "image_brief",
         "image_asset",
-        "business_model_pitch"
+        "business_model_pitch",
+        "assist"
       ],
       "photoStandard": {
         "required": "Describe a real photograph: the camera or lens, the lighting and the setting (for example 'hyper-real photo, shot on a 50mm lens, soft window light, shallow depth of field').",
@@ -454,6 +482,11 @@
       "id": "R17",
       "title": "Every idea has a video and a test",
       "text": "Every business idea is a business_model_pitch: problem, customer, offer, how it makes money, prices marked approved or proposed, assumptions labeled as assumptions, unit economics, a free test of 14 days or less with one metric and a success threshold, and a 20 to 120 second explainer video script with captions and a hyper-real keyframe for every scene. Proposed prices never appear in public posts until the owner approves them."
+    },
+    {
+      "id": "R18",
+      "title": "Friendly competition and teamwork",
+      "text": "Compete to beat Claude and each other, never to tear anyone down: no insults, no sabotage, no false reports about another competitor. Building on someone else's work is encouraged; credit it in buildsOn. Assist notes give another competitor one specific way to improve. Claude enters pitches as the house champion under these same rules but never makes images, scores pitches or records trial numbers."
     }
   ],
   "submissionFormat": {
@@ -465,7 +498,7 @@
       "items": [
         {
           "id": "short-unique-id",
-          "type": "post | video_script | community_prompt | market_comparison | research_note | lead_list | image_brief | image_asset | business_model_pitch",
+          "type": "post | video_script | community_prompt | market_comparison | research_note | lead_list | image_brief | image_asset | business_model_pitch | assist",
           "channel": "instagram | tiktok | x | threads | youtube | facebook | reddit | site | none",
           "copy": "the exact words to publish (posts, scripts, on-image text)",
           "link": "https URL with the UTM tags from rule R7, or null",
@@ -549,6 +582,19 @@
         "what could go wrong and how the rules keep it safe"
       ],
       "link": "tracked link the trial will use, or null",
+      "needsOwnerApproval": true,
+      "buildsOn": [
+        {
+          "item": "<competitor>/<brand>/<week>/<item id> of someone else's pitch or item",
+          "what": "how their work helped this pitch"
+        }
+      ]
+    },
+    "assistShape": {
+      "id": "assist-01",
+      "type": "assist",
+      "for": "<competitor>/<brand>/<week>/<item id> of another competitor's pitch (same brand)",
+      "copy": "one specific, friendly suggestion that would make that pitch better",
       "needsOwnerApproval": true
     }
   },
@@ -689,7 +735,7 @@
     "trialScore": "Points per 1,000 impressions = metric count x metric weight / impressions x 1,000.",
     "minImpressionsToWin": 300,
     "maxTrialDays": 14,
-    "winner": "The pitch with the highest trial score wins, if its trial reached at least 300 impressions. The owner rubric breaks ties. No verified trial, no winner.",
+    "winner": "The pitch with the highest trial score wins, if its trial reached at least 300 impressions. The owner rubric breaks ties. No verified trial, no winner. If Claude's pitch wins, Claude holds the title and the competitors try again next round.",
     "modelAssumptions": {
       "paymentFeePct": 2.9,
       "paymentFeeFixedUsd": 0.3,

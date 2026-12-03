@@ -51,6 +51,7 @@ test('pitch: prices are approved with a preview label, or proposed and labeled',
 
 test('pitch: MEGOSHOWDJ pitches may propose prices for the owner; the DJ rule applies to keyframes', () => {
   const mego = withPitch(p => {
+    delete p.buildsOn;
     p.title = 'Promo Pass for local organizers';
     p.problem = 'Small organizers struggle to get their events seen.';
     p.customer = 'Independent event organizers.';
@@ -130,4 +131,58 @@ test('evaluate: no trials means no winner; the best verified trial wins; the rub
   const small = evaluate({ submissions: [a], trials: [trial(a, 50, 100)], brief });
   assert.equal(small.winner, null, `under ${brief.evaluation.minImpressionsToWin} impressions cannot win`);
   assert.ok(collectPitches([a], brief)[0].gate.ok);
+});
+
+test('friendly race: Claude enters pitches under the same rules; credits and assists must help someone else', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const dir = path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'submissions', brief.competition.round.week);
+  const champs = fs.readdirSync(dir).filter(f => f.startsWith('claude-')).map(f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')));
+  assert.equal(champs.length, 3, 'one champion pitch per brand');
+  for (const c of champs) {
+    const r = checkSubmission(c, brief);
+    assert.equal(r.ok, true, `${c.brand}: ${JSON.stringify(r.errors)}`);
+    assert.equal(modelTest(c.items[0], brief).ok, true, c.brand);
+  }
+  const claudePost = { competitor: 'claude', brand: 'socleansocial', week: '2026-11-30', items: [{ id: 'x', type: 'image_asset', imagePrompt: 'Hyper-real photo, 50mm lens', altText: 'AI-generated photo: a workshop.', needsOwnerApproval: true }] };
+  assert.match(checkSubmission(claudePost, brief).errors[0].message, /pitches and assists only/, 'Claude never makes images');
+
+  assert.ok(rules(withPitch(p => { p.buildsOn = [{ item: key(base()), what: 'my own work' }]; })).includes('R18'), 'cannot credit yourself');
+  assert.ok(rules(withPitch(p => { p.buildsOn = [{ item: 'perplexity/socleansocial/2026-11-30/r1' }]; })).includes('R18'), 'credit says how it helped');
+  assert.ok(rules(withPitch(p => { p.buildsOn = [{ item: 'chatgpt/socleansocial/2026-11-30/r1', what: 'idea' }]; })).includes('R18'), 'ChatGPT is not in the race');
+  assert.ok(rules(withPitch(p => { p.offer = 'Way better than that pathetic Claude idea.'; })).includes('R18'), 'no trash talk');
+
+  const assist = o => ({ competitor: 'perplexity', brand: 'socleansocial', week: '2026-11-30', items: [{ id: 'as1', type: 'assist', for: 'claude/socleansocial/2026-11-30/claude-pitch-01', copy: 'Show the before-and-after file report in the offer scene; it proves the value.', needsOwnerApproval: true, ...o }] });
+  assert.equal(checkSubmission(assist({}), brief).ok, true, 'Perplexity assists need no sources');
+  assert.ok(rules(assist({ for: 'perplexity/socleansocial/2026-11-30/p1' })).includes('R18'), 'assist someone else');
+  assert.ok(rules(assist({ for: 'claude/smokesesh/2026-11-30/claude-pitch-01' })).includes('R18'), 'same brand');
+  assert.ok(rules(assist({ copy: 'nice' })).includes('R18'), 'specific tip');
+  const many = assist({}); for (const n of [2, 3, 4]) many.items.push({ ...many.items[0], id: `as${n}` });
+  assert.ok(rules(many).includes('R18'), 'up to 3 assists');
+});
+
+test('friendly race: beat-Claude table and team credits come only from verified trials', () => {
+  const champ = { competitor: 'claude', brand: 'socleansocial', week: '2026-11-30', items: [{ ...base().items[0], id: 'claude-pitch-01' }] };
+  delete champ.items[0].buildsOn;
+  const grok = base();
+  grok.items[0].buildsOn = [{ item: 'nano-banana/socleansocial/2026-11-30/logo-photo-01', what: 'Uses the workshop sign photo as the hook keyframe' }];
+  const assistSub = { competitor: 'perplexity', brand: 'socleansocial', week: '2026-11-30', items: [{ id: 'as1', type: 'assist', for: key(grok), copy: 'Lead with the failed-print shot; it stops the scroll faster than the laptop.', needsOwnerApproval: true }] };
+  const trial = (s, count) => ({ pitch: key(s), recordedBy: 'owner', start: '2026-12-07', end: '2026-12-20', metric: 'waitlist_signups', count, impressions: 1000, source: 'Owner analytics export, 2026-12-20' });
+
+  const before = evaluate({ submissions: [champ, grok, assistSub], brief });
+  assert.equal(before.team['nano-banana'].creditedBy, 1);
+  assert.equal(before.team['nano-banana'].teamCredits, 0, 'no verified trial, no team credit');
+  assert.equal(before.team.perplexity.assistsGiven, 1);
+  assert.ok(before.beatClaude.every(b => b.status === 'no verified trial yet'));
+
+  const after = evaluate({ submissions: [champ, grok, assistSub], trials: [trial(champ, 10), trial(grok, 15)], brief });
+  assert.equal(after.beatClaude.find(b => b.competitor === 'grok').status, 'beat Claude');
+  assert.equal(after.winner.competitor, 'grok');
+  assert.equal(after.team['nano-banana'].teamCredits, 1);
+  assert.equal(after.team['nano-banana'].creditOnWinner, true, 'team-up award');
+  assert.match(renderLeaderboard(after, brief), /Team-up credit: nano-banana/);
+
+  const held = evaluate({ submissions: [champ, grok], trials: [trial(champ, 20), trial(grok, 15)], brief });
+  assert.equal(held.beatClaude.find(b => b.competitor === 'grok').status, 'behind Claude');
+  assert.match(renderLeaderboard(held, brief), /Claude holds the title/);
 });

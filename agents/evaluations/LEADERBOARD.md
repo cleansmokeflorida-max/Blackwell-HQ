@@ -6,10 +6,41 @@ Model numbers are projections from each pitch's own assumptions, not results. Tr
 ## Winner
 No winner yet: no verified trial has reached 300 impressions.
 
+## Beat Claude
+
+Claude's champion pitches: **Friday Spotlight: a labeled featured slot in the weekend digest** (megoshowdj, awaiting owner rubric); **Host your first room: the Creator launch kit** (smokesesh, awaiting owner rubric); **Fix-it review right after a failed check** (socleansocial, awaiting owner rubric).
+
+| Competitor | Best verified trial (points per 1k) | Against Claude |
+|---|---|---|
+| Grok | awaiting | no verified trial yet |
+| Perplexity | awaiting | no verified trial yet |
+| Nano Banana 2.0 | awaiting | no verified trial yet |
+| Claude (house champion) | awaiting | the bar to beat |
+
 ## Pitches
 
-No pitches submitted yet.
+| Pitch | Competitor | Brand | Gate | Model test (projection) | Owner rubric | Verified trial | Stage |
+|---|---|---|---|---|---|---|---|
+| Friday Spotlight: a labeled featured slot in the weekend digest | claude | megoshowdj | pass | pass: $14.26/sale, 95.1% margin | awaiting | awaiting | awaiting owner rubric |
+| Host your first room: the Creator launch kit | claude | smokesesh | pass | pass: $18.05/sale, 95% margin | awaiting | awaiting | awaiting owner rubric |
+| Fix-it review right after a failed check | claude | socleansocial | pass | pass: $23.97/sale, 95.9% margin | awaiting | awaiting | awaiting owner rubric |
 
 ## By competitor
 
-No pitches yet.
+| Competitor | Pitches | Passed gate | Passed model test | Verified trials | Wins |
+|---|---|---|---|---|---|
+| grok | 0 | 0 | 0 | 0 | 0 |
+| perplexity | 0 | 0 | 0 | 0 | 0 |
+| nano-banana | 0 | 0 | 0 | 0 | 0 |
+| claude | 3 | 3 | 3 | 0 | 0 |
+
+## Team play
+
+Team credits come from someone else's pitch that credits your work (buildsOn) and reaches a verified trial. Assist notes are friendly tips logged for the owner.
+
+| Competitor | Assist notes given | Credited by passing pitches | Team credits (verified trials) | Credit on the winner |
+|---|---|---|---|---|
+| grok | 0 | 0 | 0 | no |
+| perplexity | 0 | 0 | 0 | no |
+| nano-banana | 0 | 0 | 0 | no |
+| claude | 0 | 0 | 0 | no |

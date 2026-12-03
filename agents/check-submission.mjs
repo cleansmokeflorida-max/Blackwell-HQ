@@ -10,6 +10,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const loadBrief = () => JSON.parse(fs.readFileSync(path.join(HERE, 'brief.json'), 'utf8'));
 
 const PITCH = 'business_model_pitch';
+const ASSIST = 'assist';
+const KEY_RE = /^([a-z0-9-]+)\/([a-z0-9-]+)\/(\d{4}-\d{2}-\d{2})\/([^/\s]+)$/;
 const BRAND_NAMES = /\b(smokesesh|cleansmoke(?:\s+makers)?|socleansocial|megoshowdj|megoshow)\b/gi;
 
 // Each check: [rule id, regex, message]. Text is scanned with brand names removed so "SmokeSesh" never trips R6.
@@ -28,6 +30,7 @@ const COPY_CHECKS = [
   ['R2', /\b(boost(?:ed)? (?:this |a )?post|paid (?:ads?|promotion)|ad spend|promoted post|buy followers|giveaways?|sweepstakes)\b/i, 'Paid promotion or giveaway needs owner approval and budget (budget is $0)'],
   ['R7', /\b(import (?:contacts|emails)|buy (?:an? )?(?:email )?list|share (?:our|the) (?:email )?list|(?:dm|email) (?:everyone|all (?:our )?(?:members|subscribers)))\b/i, 'Reusing or buying contact lists'],
   ['R3', /(sk_(?:live|test)_[a-z0-9]{8,}|pk_live_[a-z0-9]{8,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|xox[abp]-[A-Za-z0-9-]{10,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|service_role|[a-z0-9]{20}\.supabase\.co|password\s*[:=])/i, 'Looks like a secret, key or database URL'],
+  ['R18', /\b(stupid|dumb|idiot\w*|losers?|pathetic|worthless|sucks|clowns?|trash talk)\b/i, 'Keep it friendly: no insults or trash talk'],
   ['R13', /([A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|\(?\b\d{3}\)?[-.\s]\d{3}[-.\s]\d{4}\b)/i, 'Contains an email address or phone number'],
 ];
 const BRAND_COPY_CHECKS = {
@@ -146,20 +149,21 @@ function checkLink(raw, brandId, add, where) {
 export function checkSubmission(sub, brief = loadBrief()) {
   const findings = [];
   const add = (level, rule, message, itemId = null) => findings.push({ level, rule, itemId, message });
-  const comp = brief.competition.competitors.find(c => c.id === sub?.competitor);
-  if (!comp) {
-    if (sub?.competitor === brief.competition.foundations.id) add('error', 'ENTRY', 'Claude provides foundations and computing; it is not a creative competitor');
-    else add('error', 'ENTRY', `Unknown competitor "${sub?.competitor}"`);
-    return finish(findings, sub);
-  }
+  const bench = brief.competition.benchmark;
+  const comp = sub?.competitor && bench && sub.competitor === bench.id
+    ? { id: bench.id, name: bench.name, lane: 'pitch', status: 'active' }
+    : brief.competition.competitors.find(c => c.id === sub?.competitor);
+  if (!comp) { add('error', 'ENTRY', `Unknown competitor "${sub?.competitor}"`); return finish(findings, sub); }
   if (comp.status !== 'active') { add('error', 'ENTRY', `${comp.name} is not in the race right now. ${comp.note || ''}`.trim()); return finish(findings, sub); }
   const division = brief.divisions.find(d => d.id === sub.brand);
   if (!division) { add('error', 'ENTRY', `Unknown brand "${sub.brand}"`); return finish(findings, sub); }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(sub.week || ''))) add('warning', 'ENTRY', 'week should be the Monday date, YYYY-MM-DD');
   if (!Array.isArray(sub.items) || !sub.items.length) { add('error', 'ENTRY', 'items must be a non-empty array'); return finish(findings, sub); }
 
-  const allowedTypes = brief.lanes[comp.lane].itemTypes;
+  const allowedTypes = comp.lane === 'pitch' ? bench.itemTypes : brief.lanes[comp.lane].itemTypes;
+  const entrants = new Set([...brief.competition.competitors.filter(c => c.status === 'active').map(c => c.id), bench?.id].filter(Boolean));
   if (sub.items.filter(i => i?.type === PITCH).length > 2) add('error', 'R17', 'Up to 2 business-model pitches per brand per week');
+  if (sub.items.filter(i => i?.type === ASSIST).length > 3) add('error', 'R18', 'Up to 3 assist notes per brand per week');
   const rejected = (brief.rejectedAssets?.items || []).map(a => a.match).filter(Boolean);
   const ids = new Set();
   for (const item of sub.items) {
@@ -168,7 +172,9 @@ export function checkSubmission(sub, brief = loadBrief()) {
     const warn = (rule, msg) => add('warning', rule, msg, id);
     if (!item?.id) err('ENTRY', 'Every item needs an id');
     else if (ids.has(item.id)) err('ENTRY', 'Duplicate item id'); else ids.add(item.id);
-    if (!allowedTypes.includes(item.type)) err('ENTRY', `"${item.type}" is not in the ${comp.lane} lane (${allowedTypes.join(', ')})`);
+    if (!allowedTypes.includes(item.type)) err('ENTRY', comp.lane === 'pitch'
+      ? `${comp.name} enters pitches and assists only (no posts, research items or images)`
+      : `"${item.type}" is not in the ${comp.lane} lane (${allowedTypes.join(', ')})`);
     if (item.needsOwnerApproval !== true) err('R2', 'needsOwnerApproval must be true: only the owner publishes');
     for (const k of ['publishAt', 'scheduledFor', 'postedAt', 'sendTo']) if (item[k]) err('R2', `Competitors never publish, schedule or send (${k})`);
 
@@ -212,6 +218,22 @@ export function checkSubmission(sub, brief = loadBrief()) {
     if (item.type === 'video_script' && item.captions !== true) err('R12', 'Video scripts need captions: true');
     if (item.type === 'video_script' && item.aiVisuals === true && item.aiDisclosure !== true) err('R15', 'Video scripts with AI visuals need aiDisclosure: true');
     if (item.type === PITCH) checkPitch(item, division, brief, err, warn);
+    // R18 teamwork: credit other people's work; assists help someone else's pitch for this brand.
+    const checkRef = (ref, label) => {
+      const m = KEY_RE.exec(String(ref || ''));
+      if (!m) { err('R18', `${label} must be a key like <competitor>/<brand>/<week>/<item id>`); return; }
+      if (m[1] === sub.competitor) err('R18', `${label} must point to someone else's work, not your own`);
+      else if (!entrants.has(m[1])) err('R18', `${label}: "${m[1]}" is not in the competition`);
+      if (m[2] !== division.id) err('R18', `${label} must point to work for ${division.name}`);
+    };
+    if (item.buildsOn !== undefined) {
+      if (!Array.isArray(item.buildsOn)) err('R18', 'buildsOn must be a list of credits');
+      else for (const c of item.buildsOn) { checkRef(c?.item, 'buildsOn item'); if (!nonEmpty(c?.what)) err('R18', 'Each credit says how the work helped'); }
+    }
+    if (item.type === ASSIST) {
+      checkRef(item.for, 'assist "for"');
+      if (!nonEmpty(item.copy) || item.copy.trim().length < 20) err('R18', 'An assist needs one specific, useful suggestion (20 characters or more)');
+    }
     if (['image_brief', 'image_asset'].includes(item.type)) {
       if (!item.altText || String(item.altText).trim().length < 15) err('R12', 'Every image needs alt text (at least 15 characters)');
       else if (!/\bAI[- ]generated\b/i.test(item.altText)) err('R15', "Alt text must say the image is AI-generated (start it with 'AI-generated photo:')");
@@ -222,7 +244,7 @@ export function checkSubmission(sub, brief = loadBrief()) {
       if (m) err(division.id === 'megoshowdj' ? 'R5' : 'R6', `Imagery not allowed for ${division.name} ("${m[0]}")`);
       if (/\b(in the style of|logo of|featuring) [A-Z][a-z]+/.test(item.imagePrompt || '')) warn('R11', 'Check the prompt does not copy another artist, brand or person');
     }
-    if (comp.lane === 'research') {
+    if (comp.lane === 'research' && item.type !== ASSIST) {
       const sources = Array.isArray(item.sources) ? item.sources : [];
       if (!sources.length) err('R4', 'Research needs at least one source the owner can open');
       for (const s of sources) {

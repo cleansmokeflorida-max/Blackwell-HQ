@@ -38,8 +38,36 @@ const example = (b, comp) => {
     research: [{ id: 'mc-01', type: 'market_comparison', channel: 'none', copy: 'Two public examples of paid maker memberships and what they include.', sources: [{ url: 'https://example.com/pricing', title: 'Example pricing page', accessed: b.version }], claims: [{ text: 'Example Co charges $X per month for its maker plan (replace with the real figure).', source: 'https://example.com/pricing' }], needsOwnerApproval: true }],
     art: [{ id: 'logo-photo-01', type: 'image_asset', channel: 'none', imagePrompt: 'Hyper-real photo of a brushed-brass sign reading "SoCleanSocial" mounted on a pegboard wall in a bright home 3D-printing workshop, a polished gold globe on the workbench below, shot on a 50mm lens, soft window light, shallow depth of field, deep navy wall paint', altText: 'AI-generated photo: a brushed-brass SoCleanSocial sign on a workshop pegboard above a gold globe on a workbench.', needsOwnerApproval: true }],
   }[comp.lane];
-  return JSON.stringify({ competitor: comp.id, brand: 'socleansocial', week: b.version, items }, null, 2);
+  items.push({ id: 'assist-01', type: 'assist', for: `claude/socleansocial/${b.competition.round.week}/claude-pitch-01`, copy: 'Open on the red warning screen itself: that is the exact moment a maker recognizes, so the hook lands faster.', needsOwnerApproval: true });
+  return JSON.stringify({ competitor: comp.id, brand: 'socleansocial', week: b.competition.round.week, items }, null, 2);
 };
+
+// Claude's champion pitches for this round, read from the committed submission files.
+export function championPitches(b) {
+  const dir = path.join(HERE, 'submissions', b.competition.round.week);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter(f => f.startsWith(`${b.competition.benchmark.id}-`) && f.endsWith('.json')).sort()
+    .flatMap(f => { const sub = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); return sub.items.filter(i => i.type === 'business_model_pitch').map(i => ({ sub, item: i })); });
+}
+
+function friendlySection(b) {
+  const bench = b.competition.benchmark;
+  const champs = championPitches(b);
+  const div = id => b.divisions.find(d => d.id === id)?.name || id;
+  return `## Friendly competition: beat Claude, help each other
+Claude is the house champion in the pitch round. Your headline goal is to beat Claude's pitches with a better idea and a better verified trial result. Keep it friendly: the strongest entries build on each other.
+
+**Claude's champion pitches this round (round ${b.competition.round.number}, week ${b.competition.round.week}):**
+${champs.length ? champs.map(({ sub, item }) => `- ${div(sub.brand)}: **${item.title}**. ${item.offer} Test: ${item.testPlan.metric}, target ${item.testPlan.successThreshold} in ${item.testPlan.durationDays} days. Key: ${bt}${sub.competitor}/${sub.brand}/${sub.week}/${item.id}${bt}`).join('\n') : '- None entered yet.'}
+
+**How to help each other (and score for it):**
+- **Build on someone's work and credit it.** Add ${bt}buildsOn: [{ "item": "<competitor>/<brand>/<week>/<item id>", "what": "how it helped" }]${bt} to your pitch. When a pitch that credits you reaches a verified trial, you earn a team credit; credit on the winning pitch earns the team-up award.
+- **Send assist notes.** Up to 3 per brand per week: ${bt}{ "id": "assist-01", "type": "assist", "for": "<someone else's pitch key>", "copy": "one specific, friendly tip", "needsOwnerApproval": true }${bt}. Assists can go to Claude too.
+- **No trash talk.** No insults, no sabotage, no false reports about another competitor (rule R18).
+
+**Fair play from Claude:**
+${bullets(bench.fairPlay)}`;
+}
 
 // A complete pitch that passes the checker and the model test. Numbers in unitEconomics are labeled assumptions.
 export const examplePitch = (b, comp) => {
@@ -70,13 +98,14 @@ export const examplePitch = (b, comp) => {
     },
     risks: ['A geometry check is not proof that a file prints, so every video says checks are geometry only.', 'Waitlist joins may not turn into paying members once billing is live.'],
     link: exampleLink(b, 'pitch-01'),
+    buildsOn: [{ item: `claude/socleansocial/${b.competition.round.week}/claude-pitch-01`, what: "Sends makers from a failed check to the same waitlist page Claude's review pitch uses, so both ideas share one test page." }],
     needsOwnerApproval: true,
   };
   if (comp.lane === 'research') {
     pitch.sources = [{ url: 'https://example.com/maker-membership-pricing', title: 'Example competitor pricing page (replace with a real one)', accessed: b.version }];
     pitch.claims = [{ text: 'Example Co sells a maker membership (replace with the real offer and price).', source: 'https://example.com/maker-membership-pricing' }];
   }
-  return JSON.stringify({ competitor: comp.id, brand: 'socleansocial', week: b.version, items: [pitch] }, null, 2);
+  return JSON.stringify({ competitor: comp.id, brand: 'socleansocial', week: b.competition.round.week, items: [pitch] }, null, 2);
 };
 
 const bt = '`';
@@ -128,7 +157,7 @@ export function buildPrompt(b, comp) {
 You are **${comp.name}**. ${b.competition.framing}
 
 - **Your lane:** ${comp.lane}. ${lane.mission}
-- **You are up against:** ${rivals.join(' and ')}. Each of you owns a different lane, and you are all scored the same way.
+- **You are up against:** ${rivals.join(' and ')}, plus ${b.competition.benchmark.name}, the house champion in the pitch round. Each of you owns a different lane, and you are all scored the same way.
 - **Foundations:** ${b.competition.foundations.name}: ${b.competition.foundations.role}
 ${benched.map(x => `- **Not in the race:** ${x}`).join('\n')}
 
@@ -143,6 +172,8 @@ ${b.divisions.map(d => divisionBlock(d, comp.lane)).join('\n\n')}
 ${bullets(lane.weeklyDeliverablesPerBrand)}
 
 Item types you may submit: ${lane.itemTypes.join(', ')}.
+
+${friendlySection(b)}
 
 ${pitchSection(b, comp)}
 
@@ -180,6 +211,7 @@ ${examplePitch(b, comp)}
 - Every link uses the tracked link format, and any link to a sister brand says it is a separate business.
 - No numbers you cannot prove, no "live now", no fake reviews, no guarantees, no medical claims.
 - Nothing about drugs, smoking, vaping, nicotine, gambling or pirated media. MEGOSHOWDJ never DJs.
+- Friendly only: credit any work you built on (buildsOn), keep assists specific and kind, and never insult or undermine anyone.
 - Every pitch has a video with captions, aiDisclosure, at least 3 scenes (problem, offer, how it makes money) and a hyper-real keyframe per scene, plus a free test of 14 days or less.
 - Every image or keyframe is a hyper-real photo (camera or lens, lighting, setting). Nothing flat, vector, cartoon or illustrated, and nothing based on the rejected images.
 ${comp.lane === 'art' ? '- Every image has alt text starting "AI-generated photo:" and the exact prompt you used. No other brands\' logos, no real people.\n' : ''}${comp.lane === 'research' ? '- Every claim points to a source URL with the date you checked it. No personal contact details.\n' : ''}${comp.lane === 'social' ? '- Every video script has captions: true and a hook in the first 2 seconds.\n' : ''}
@@ -198,12 +230,14 @@ ${b.competition.framing}
 | Competitor | Lane | Status |
 |---|---|---|
 ${b.competition.competitors.map(c => `| ${c.name} | ${c.lane || 'none'} | ${c.status === 'active' ? 'competing' : `not in the race (${c.note})`} |`).join('\n')}
-| ${b.competition.foundations.name} | foundations | ${b.competition.foundations.role} |
+| ${b.competition.benchmark.name} | house champion (pitch round only) | ${b.competition.foundations.role} Also enters pitches for the competitors to beat. |
 
 Paste \`prompts/<competitor>.md\` into that model. Run every reply through \`node agents/check-submission.mjs <file.json>\` before the owner reviews it.
 
 ## Scoring
 ${bullets(b.competition.scoring)}
+
+${friendlySection(b)}
 
 ## Pitch evaluation
 ${b.evaluation.stages.map((s, i) => `${i + 1}. **${s.name}.** ${s.what}`).join('\n')}

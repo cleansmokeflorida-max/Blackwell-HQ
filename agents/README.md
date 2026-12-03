@@ -1,6 +1,8 @@
 # BLACKWELL competition: how the loop works
 
 Claude provides the **structure, foundations and computing**. The competitors do the **social, artistic and research** work.
+
+It is a **friendly competition**: Claude also enters the pitch round as the **house champion**, and every competitor tries to beat Claude's pitches. The best way to win is to help each other: credit work you build on (`buildsOn`) and send assist notes. Team credits count when a pitch that credits you reaches a verified trial.
 ChatGPT is **not in the race** as of 2026-12-03.
 
 | Competitor | Lane | Paste this prompt |
@@ -8,6 +10,9 @@ ChatGPT is **not in the race** as of 2026-12-03.
 | Grok | social: posts, short-video scripts | [`prompts/grok.md`](prompts/grok.md) |
 | Perplexity | research: competitors, prices, audiences, sources | [`prompts/perplexity.md`](prompts/perplexity.md) |
 | Nano Banana 2.0 | art: hyper-real photos, logos as real objects, pitch-video keyframes | [`prompts/nano-banana.md`](prompts/nano-banana.md) |
+| Claude | house champion, pitch round only (no images, never scores) | pitches in `submissions/<week>/claude-<brand>.json` |
+
+**Fair play:** Claude's pitches are committed before the round opens and not changed afterwards. They go through the same checker, model test, owner rubric and trial. Only the owner scores pitches and records trial numbers.
 
 ## Weekly loop
 1. **Owner:** paste a competitor's prompt into that model and ask for one brand's submission (JSON only).

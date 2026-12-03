@@ -1,0 +1,103 @@
+{
+  "competitor": "claude",
+  "brand": "megoshowdj",
+  "week": "2026-11-30",
+  "items": [
+    {
+      "id": "claude-pitch-01",
+      "type": "business_model_pitch",
+      "channel": "none",
+      "title": "Friday Spotlight: a labeled featured slot in the weekend digest",
+      "problem": "Small organizers post their events and the feed buries them before the weekend.",
+      "customer": "Independent organizers of concerts, markets, comedy nights and community events.",
+      "offer": "Browsing and basic listings stay free. Friday Spotlight puts one event at the top of the weekend city digest, clearly labeled Sponsored.",
+      "revenueMechanics": "A one-time fee per featured event, paid by the organizer. Organizers who book often are the first audience for a Promo Pass subscription later.",
+      "pricing": [
+        {
+          "name": "Friday Spotlight",
+          "priceUsd": 15,
+          "interval": "per_listing",
+          "status": "proposed"
+        }
+      ],
+      "assumptions": [
+        "Assumption: organizers will pay a small one-time fee for a labeled featured slot.",
+        "Assumption: one city digest can hold 3 featured slots a week without hurting readers' trust.",
+        "Assumption: about 12 featured slots a month in the first city."
+      ],
+      "unitEconomics": {
+        "unit": "one featured event",
+        "revenuePerUnitUsd": 15,
+        "variableCostPerUnitUsd": 0,
+        "monthlyFixedCostUsd": 0,
+        "unitsPerMonthAssumption": 12
+      },
+      "testPlan": {
+        "hypothesis": "Local organizers want a labeled featured slot before the weekend.",
+        "channel": "facebook",
+        "metric": "waitlist_signups",
+        "successThreshold": 10,
+        "durationDays": 14,
+        "costUsd": 0,
+        "organicOnly": true
+      },
+      "video": {
+        "title": "Get your event seen before Friday",
+        "aspect": "1:1",
+        "durationSec": 45,
+        "captions": true,
+        "aiDisclosure": true,
+        "voice": "stock voice or the owner's own voice; no cloning",
+        "scenes": [
+          {
+            "role": "hook",
+            "seconds": 4,
+            "visual": "Event poster half covered by newer flyers",
+            "voiceover": "Your event got buried before Friday.",
+            "onScreenText": "Buried before Friday?",
+            "keyframePrompt": "Hyper-real photo of a paper event poster half covered by newer flyers on a city wall, no real names or logos, shot on a 35mm lens, natural light at dusk, shallow depth of field"
+          },
+          {
+            "role": "problem",
+            "seconds": 9,
+            "visual": "Organizer's desk at night",
+            "voiceover": "You posted it everywhere, but the feed moved on in hours.",
+            "onScreenText": "Posted everywhere. Seen nowhere.",
+            "keyframePrompt": "Hyper-real photo of an organizer's desk at night with a laptop, a printed event poster and a warm desk lamp, the person seen from behind, shot on a 35mm lens, warm desk lamp light, shallow depth of field"
+          },
+          {
+            "role": "offer",
+            "seconds": 12,
+            "visual": "Phone showing a city digest with a Sponsored tag",
+            "voiceover": "Friday Spotlight puts your event at the top of the weekend city digest, labeled Sponsored so readers always know.",
+            "onScreenText": "Top of the weekend digest, labeled Sponsored",
+            "keyframePrompt": "Hyper-real photo of a hand holding a phone showing a generic event digest with a small Sponsored tag, city lights blurred behind, shot on a 50mm lens, blue hour light, shallow depth of field"
+          },
+          {
+            "role": "how_it_makes_money",
+            "seconds": 10,
+            "visual": "Tickets and wristbands at a venue gate",
+            "voiceover": "One event, one slot, at a proposed $15. Basic listings stay free.",
+            "onScreenText": "Friday Spotlight: proposed $15 per event",
+            "keyframePrompt": "Hyper-real photo of paper admission tickets and fabric wristbands in a hand at a venue gate, shot on a 35mm lens, natural light at dusk, shallow depth of field"
+          },
+          {
+            "role": "call_to_action",
+            "seconds": 10,
+            "visual": "Wide shot of a night market crowd",
+            "voiceover": "Organizers: join the Friday Spotlight waitlist. Nobody is charged yet.",
+            "onScreenText": "Organizers: join the waitlist",
+            "keyframePrompt": "Hyper-real photo of a wide view of a crowd at a night market under string lights, no identifiable faces, shot on a 24mm lens, blue hour light, shallow depth of field"
+          }
+        ]
+      },
+      "risks": [
+        "Paid placement must always be labeled Sponsored, or readers stop trusting the digest.",
+        "The price is a proposal; the owner sets the real price.",
+        "The MEGOSHOWDJ URL and a licensed event-data source are still needed."
+      ],
+      "link": "{MEGOSHOWDJ_URL}",
+      "needsOwnerApproval": true
+    }
+  ]
+}

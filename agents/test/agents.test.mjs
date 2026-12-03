@@ -17,7 +17,7 @@ test('brief: lanes, competitors and rules are complete; ChatGPT is out of the ra
   const ids = brief.competition.competitors.map(c => c.id);
   assert.deepEqual(ids, ['grok', 'perplexity', 'nano-banana', 'chatgpt']);
   assert.equal(brief.competition.competitors.find(c => c.id === 'chatgpt').status, 'not_in_race');
-  assert.deepEqual(brief.rules.map(r => r.id), Array.from({ length: 17 }, (_, i) => `R${i + 1}`));
+  assert.deepEqual(brief.rules.map(r => r.id), Array.from({ length: 18 }, (_, i) => `R${i + 1}`));
   for (const lane of Object.values(brief.lanes)) assert.ok(lane.itemTypes.includes('business_model_pitch'), 'every lane can pitch');
   assert.match(brief.lanes.art.mission, /hyper-real photographs/);
   assert.ok(brief.rejectedAssets.items.every(a => a.status === 'WRONG / ERROR / BAD'));
@@ -46,7 +46,11 @@ test('prompts: one per active competitor, each carries framing, every rule, pric
     assert.match(text, /not in the race/i);
     assert.doesNotMatch(text, /sk_live_|service_role|BEGIN [A-Z ]*PRIVATE KEY/);
   }
-  assert.match(out['grok.md'], /You are \*\*Grok\*\*\. You are competing in OPERATION BLACKWELL\./);
+  assert.match(out['grok.md'], /You are \*\*Grok\*\*\. You are competing in OPERATION BLACKWELL, a friendly competition\./);
+  for (const name of ['grok.md', 'perplexity.md', 'nano-banana.md', 'COMPETITION_BRIEF.md']) {
+    assert.match(out[name], /beat Claude, help each other/, `${name} explains the friendly race`);
+    assert.match(out[name], /Fix-it review right after a failed check/, `${name} names Claude's champion pitch`);
+  }
   assert.match(out['grok.md'], /Your lane:\*\* social\./);
   assert.match(out['grok.md'], /\$4\.99, \$16\.99/);
   assert.match(out['perplexity.md'], /Every claim points to a source URL/);
@@ -85,7 +89,7 @@ test('checker: a clean post passes; entry rules reject ChatGPT, Claude, unknown 
   assert.equal(checkSubmission(sub([post()]), brief).ok, true);
   const gpt = checkSubmission(sub([post()], { competitor: 'chatgpt' }), brief);
   assert.equal(gpt.ok, false); assert.match(gpt.errors[0].message, /not in the race/);
-  assert.match(checkSubmission(sub([post()], { competitor: 'claude' }), brief).errors[0].message, /foundations/);
+  assert.match(checkSubmission(sub([post()], { competitor: 'claude' }), brief).errors[0].message, /pitches and assists only/, 'Claude never posts or makes images');
   assert.equal(checkSubmission(sub([post()], { brand: 'blackwell-casino' }), brief).ok, false);
   assert.ok(rules(checkSubmission(sub([post({ type: 'image_asset' })]), brief)).includes('ENTRY'));
   assert.ok(rules(checkSubmission(sub([post({ needsOwnerApproval: false })]), brief)).includes('R2'));

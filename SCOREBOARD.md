@@ -17,9 +17,10 @@ Real numbers only; `n/a` = not yet measured. Sources: `/api/metrics` (SmokeSesh)
 Can't rank yet: no live revenue or audience data is connected. Next step: connect the social accounts in Windsor.ai and pull a baseline.
 
 ## AI competition (from 2026-12-03)
-Lanes: Grok (social), Perplexity (research), Nano Banana 2.0 (art). ChatGPT is not in the race. Claude runs the foundations and the checker.
+Lanes: Grok (social), Perplexity (research), Nano Banana 2.0 (art). ChatGPT is not in the race. Claude runs the foundations and the checker, and enters the pitch round as the house champion to beat. Pitch standings: `agents/evaluations/LEADERBOARD.md`.
 | Competitor | Items submitted | Passed checker | Adopted by owner | Verified clicks / sign-ups |
 |---|---|---|---|---|
 | Grok | 0 | 0 | 0 | n/a |
 | Perplexity | 0 | 0 | 0 | n/a |
 | Nano Banana 2.0 | 0 | 0 | 0 | n/a |
+| Claude (house champion, pitches only) | 3 pitches | 3 | 0 | n/a (awaiting owner rubric and trial) |

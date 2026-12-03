@@ -1,0 +1,103 @@
+{
+  "competitor": "claude",
+  "brand": "smokesesh",
+  "week": "2026-11-30",
+  "items": [
+    {
+      "id": "claude-pitch-01",
+      "type": "business_model_pitch",
+      "channel": "none",
+      "title": "Host your first room: the Creator launch kit",
+      "problem": "New creators want to host a room but freeze on the basics: what to call it, how to set house rules and what to say first.",
+      "customer": "New creators who want to host their first community room.",
+      "offer": "Public rooms, safety tools and moderation stay free. The Creator launch kit is a one-time download: room name ideas, a house-rules template, a first-session run sheet and invite scripts.",
+      "revenueMechanics": "A one-time $19 digital download with almost no delivery cost. Kit buyers are the natural first audience for Creator Studio later.",
+      "pricing": [
+        {
+          "name": "Creator launch kit",
+          "priceUsd": 19,
+          "interval": "one_time",
+          "status": "approved"
+        }
+      ],
+      "assumptions": [
+        "Assumption: about 3 in 100 people who watch to the end join the waitlist.",
+        "Assumption: delivery costs about $0.10 per download.",
+        "Assumption: about 10 kits a month once live."
+      ],
+      "unitEconomics": {
+        "unit": "one launch kit download",
+        "revenuePerUnitUsd": 19,
+        "variableCostPerUnitUsd": 0.1,
+        "monthlyFixedCostUsd": 0,
+        "unitsPerMonthAssumption": 10
+      },
+      "testPlan": {
+        "hypothesis": "New creators want a ready-made plan for their first room.",
+        "channel": "tiktok",
+        "metric": "waitlist_signups",
+        "successThreshold": 20,
+        "durationDays": 14,
+        "costUsd": 0,
+        "organicOnly": true
+      },
+      "video": {
+        "title": "Host your first room tonight",
+        "aspect": "9:16",
+        "durationSec": 40,
+        "captions": true,
+        "aiDisclosure": true,
+        "voice": "stock voice or the owner's own voice; no cloning",
+        "scenes": [
+          {
+            "role": "hook",
+            "seconds": 4,
+            "visual": "Creator at a desk with a ring light, looking at a laptop",
+            "voiceover": "You want to host. You have no idea where to start.",
+            "onScreenText": "Want to host? Start here.",
+            "keyframePrompt": "Hyper-real photo of a creator at a desk with a ring light and a microphone, face turned toward a laptop, black backdrop, shot on a 50mm lens, gold rim light, shallow depth of field"
+          },
+          {
+            "role": "problem",
+            "seconds": 8,
+            "visual": "Blank notebook and a gold pen on black marble",
+            "voiceover": "Room name, house rules, what to say first. It adds up fast.",
+            "onScreenText": "Name. Rules. First words.",
+            "keyframePrompt": "Hyper-real photo of a blank notebook and a gold pen on black marble, overhead view, shot on a 35mm lens, warm practical light, shallow depth of field"
+          },
+          {
+            "role": "offer",
+            "seconds": 12,
+            "visual": "Four kit pages fanned out on a black desk",
+            "voiceover": "The Creator launch kit gives you name ideas, a house-rules template, a first-session run sheet and invite scripts.",
+            "onScreenText": "4 tools for your first room",
+            "keyframePrompt": "Hyper-real photo of four printed pages fanned out on a black desk with brushed-gold accents, shot on a 50mm lens, soft warm light, shallow depth of field"
+          },
+          {
+            "role": "how_it_makes_money",
+            "seconds": 8,
+            "visual": "Phone on black marble with a gold download card",
+            "voiceover": "One download, $19, coming soon. Public rooms and safety tools stay free.",
+            "onScreenText": "Launch kit: $19, coming soon",
+            "keyframePrompt": "Hyper-real photo of a phone on black marble showing a generic gold download card, shot on a 50mm lens, warm practical light, shallow depth of field"
+          },
+          {
+            "role": "call_to_action",
+            "seconds": 8,
+            "visual": "Friends laughing on a velvet sofa",
+            "voiceover": "Join the waitlist and host your first room with confidence.",
+            "onScreenText": "Waitlist: link in bio",
+            "keyframePrompt": "Hyper-real photo of friends laughing on a velvet sofa in a black-and-gold lounge, faces softly out of focus, shot on a 50mm lens, warm practical lighting, shallow depth of field"
+          }
+        ]
+      },
+      "risks": [
+        "A kit cannot promise an audience, so the video makes no audience claims.",
+        "Video streaming is not built, so the kit is about rooms and sessions only.",
+        "The SmokeSesh URL is still needed from the owner for the tracked link."
+      ],
+      "link": "{SMOKESESH_URL}",
+      "needsOwnerApproval": true
+    }
+  ]
+}
